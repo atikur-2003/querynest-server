@@ -26,7 +26,7 @@ async function run() {
     await client.connect();
 
     const db = client.db('QueryNestDB');
-    const queryCollection = db.collection('queries')
+    const queryCollection = db.collection('queries');
 
 
     // Send a ping to confirm a successful connection
