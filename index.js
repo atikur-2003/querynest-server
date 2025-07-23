@@ -3,7 +3,7 @@ const cors = require("cors");
 const app = express();
 const port = process.env.PORT || 5000;
 require("dotenv").config();
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 
 // Middleware
 app.use(cors());
@@ -49,6 +49,25 @@ async function run() {
         res.send(result);
       } catch (error) {
         console.error("Failed to fetch queries:", error);
+        res.status(500).send({ message: "Server Error" });
+      }
+    });
+
+    //get query by id
+    app.get("/queries/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+        const query = { _id: new ObjectId(id) };
+
+        const result = await queryCollection.findOne(query);
+
+        if (!result) {
+          return res.status(404).send({ message: "Query not found" });
+        }
+
+        res.send(result);
+      } catch (error) {
+        console.error("Error fetching query by ID:", error);
         res.status(500).send({ message: "Server Error" });
       }
     });
