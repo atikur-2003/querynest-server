@@ -54,6 +54,26 @@ async function run() {
       }
     });
 
+    // GET /queries/search?name=someProduct
+    app.get("/queries/search", async (req, res) => {
+      try {
+        const name = req.query.name;
+
+        let filter = {};
+        if (name) {
+          filter = {
+            productName: { $regex: name, $options: "i" }, // case-insensitive
+          };
+        }
+
+        const result = await queryCollection.find(filter).toArray();
+        res.send(result);
+      } catch (error) {
+        console.error("Search error:", error);
+        res.status(500).send({ message: "Server Error" });
+      }
+    });
+
     //get query by id
     app.get("/queries/:id", async (req, res) => {
       try {
@@ -70,6 +90,49 @@ async function run() {
       } catch (error) {
         console.error("Error fetching query by ID:", error);
         res.status(500).send({ message: "Server Error" });
+      }
+    });
+
+    // Update Query by ID
+    app.put("/queries/:id", async (req, res) => {
+      const { id } = req.params;
+      const updatedData = req.body;
+
+      try {
+        const result = await queryCollection.updateOne(
+          { _id: new ObjectId(id) },
+          {
+            $set: {
+              ...updatedData,
+              updatedAt: new Date(),
+            },
+          }
+        );
+
+        res.send(result);
+      } catch (error) {
+        console.error("Failed to update query:", error);
+        res.status(500).send({ message: "Update failed" });
+      }
+    });
+
+    //delete a query by ID
+    app.delete("/queries/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        const result = await queryCollection.deleteOne({
+          _id: new ObjectId(id),
+        });
+
+        if (result.deletedCount === 1) {
+          res.send({ message: "Query deleted successfully", deletedCount: 1 });
+        } else {
+          res.status(404).send({ message: "Query not found", deletedCount: 0 });
+        }
+      } catch (error) {
+        console.error("Error deleting query:", error);
+        res.status(500).send({ message: "Server error" });
       }
     });
 
@@ -113,8 +176,6 @@ async function run() {
         res.status(500).send({ message: "Error fetching recommendations" });
       }
     });
-
-    
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
