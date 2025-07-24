@@ -93,6 +93,22 @@ async function run() {
       }
     });
 
+    // Get 6 most recent queries
+    app.get("/recent-queries", async (req, res) => {
+      try {
+        const recentQueries = await queryCollection
+          .find()
+          .sort({ createdAt: -1 })
+          .limit(6)
+          .toArray();
+
+        res.send(recentQueries);
+      } catch (err) {
+        console.error("Failed to fetch recent queries", err);
+        res.status(500).send({ message: "Server error" });
+      }
+    });
+
     // Update Query by ID
     app.put("/queries/:id", async (req, res) => {
       const { id } = req.params;
