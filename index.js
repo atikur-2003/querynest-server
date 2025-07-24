@@ -141,7 +141,6 @@ async function run() {
       try {
         const data = req.body;
 
-        // Insert the recommendation
         const result = await recommendationsCollection.insertOne({
           ...data,
           createdAt: new Date(),
@@ -191,6 +190,27 @@ async function run() {
       } catch (error) {
         console.error("Failed to fetch recommendations:", error);
         res.status(500).send({ message: "Server Error" });
+      }
+    });
+
+    // Get all recommendations for the current user's queries
+    app.get("/recommendations-for-me/:email", async (req, res) => {
+      try {
+        const userEmail = req.params.email;
+
+        // Step 1: Find all queries made by this user
+        const userQueries = await queryCollection.find({ userEmail }).toArray();
+        const queryIds = userQueries.map((query) => query._id.toString());
+
+        // Step 2: Find all recommendations that reference those queryIds
+        const recommendations = await recommendationsCollection
+          .find({ queryId: { $in: queryIds } })
+          .toArray();
+
+        res.send(recommendations);
+      } catch (err) {
+        console.error("Failed to fetch recommendations for user", err);
+        res.status(500).send({ message: "Server error" });
       }
     });
 
