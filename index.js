@@ -177,6 +177,53 @@ async function run() {
       }
     });
 
+    //get recommendation by user email
+    app.get("/my-recommendations", async (req, res) => {
+      try {
+        const email = req.query.email;
+        const result = await recommendationsCollection
+          .find({
+            recommenderEmail: email,
+          })
+          .sort({ createdAt: -1 })
+          .toArray();
+        res.send(result);
+      } catch (error) {
+        console.error("Failed to fetch recommendations:", error);
+        res.status(500).send({ message: "Server Error" });
+      }
+    });
+
+    //delete a recommendation
+    app.delete("/recommendations/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+        const queryId = req.query.queryId;
+
+        // Delete the recommendation
+        const deleteResult = await recommendationsCollection.deleteOne({
+          _id: new ObjectId(id),
+        });
+
+        if (deleteResult.deletedCount === 1) {
+          // Decrease recommendation count
+          await queryCollection.updateOne(
+            { _id: new ObjectId(queryId) },
+            { $inc: { recommendationCount: -1 } }
+          );
+
+          res.send({ success: true, message: "Recommendation deleted" });
+        } else {
+          res
+            .status(404)
+            .send({ success: false, message: "Recommendation not found" });
+        }
+      } catch (error) {
+        console.error("Error deleting recommendation:", error);
+        res.status(500).send({ success: false, message: "Server error" });
+      }
+    });
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log(
