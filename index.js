@@ -4,20 +4,10 @@ const app = express();
 const port = process.env.PORT || 5000;
 require("dotenv").config();
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
-const admin = require("firebase-admin");
 
 // Middleware
 app.use(cors());
 app.use(express.json());
-
-const decodedKey = Buffer.from(process.env.FB_ADMIN_KEY, "base64").toString(
-  "utf8"
-);
-const serviceAccount = JSON.parse(decodedKey);
-
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
-});
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.g93sy5b.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
@@ -38,28 +28,7 @@ async function run() {
     const db = client.db("QueryNestDB");
     const queryCollection = db.collection("queries");
     const recommendationsCollection = db.collection("recommendations");
-
-    //custom middleware
-    const verifyFBToken = async (req, res, next) => {
-      const authHeader = req.headers.authorization;
-      if (!authHeader) {
-        return res.status(401).send({ message: "unauthorized access" });
-      }
-      const token = authHeader.split(" ")[1];
-      if (!token) {
-        return res.status(401).send({ message: "unauthorized access" });
-      }
-
-      //verify token
-      try {
-        const decoded = await admin.auth().verifyIdToken(token);
-        req.decoded = decoded;
-        next();
-      } catch (error) {
-        return res.status(403).send({ message: "forbidden access" });
-      }
-    };
-
+  
     //post api to save queries
     app.post("/queries", async (req, res) => {
       const newQuery = req.body;
@@ -68,7 +37,7 @@ async function run() {
     });
 
     //get all queries or queries by a user
-    app.get("/queries", verifyFBToken, async (req, res) => {
+    app.get("/queries", async (req, res) => {
       try {
         const email = req.query.email;
 
