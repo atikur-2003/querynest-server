@@ -28,7 +28,7 @@ async function run() {
     const db = client.db("QueryNestDB");
     const queryCollection = db.collection("queries");
     const recommendationsCollection = db.collection("recommendations");
-  
+
     //post api to save queries
     app.post("/queries", async (req, res) => {
       const newQuery = req.body;
@@ -175,6 +175,37 @@ async function run() {
       } catch (err) {
         console.error("Failed to add recommendation", err);
         res.status(500).send({ message: "Server error" });
+      }
+    });
+
+    // GET all recommendations
+    app.get("/recommendations", async (req, res) => {
+      try {
+        const recommendations = await recommendationsCollection
+          .find()
+          .toArray();
+        res.status(200).json(recommendations);
+      } catch (error) {
+        console.error("Error fetching recommendations:", error);
+        res.status(500).json({ message: "Failed to fetch recommendations" });
+      }
+    });
+
+    // get recommendation by id
+    app.get("/recommendations/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+        const recommendation = await recommendationsCollection.findOne({
+          _id: new ObjectId(id),
+        });
+
+        if (!recommendation) {
+          return res.status(404).send({ message: "Recommendation not found" });
+        }
+
+        res.send(recommendation);
+      } catch (error) {
+        res.status(500).send({ message: "Server error", error });
       }
     });
 
