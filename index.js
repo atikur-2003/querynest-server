@@ -210,7 +210,7 @@ async function run() {
     });
 
     //get all recommendations of a query
-    app.get("/recommendations/:queryId", async (req, res) => {
+    app.get("/recommendations/query/:queryId", async (req, res) => {
       try {
         const queryId = req.params.queryId;
         const result = await recommendationsCollection
